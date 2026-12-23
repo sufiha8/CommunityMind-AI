@@ -1,0 +1,900 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: CommunityMind AI Decision Intelligence Platform API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: gemini
+    description: Gemini AI chat and image operations
+  - name: complaints
+    description: Citizen complaint management
+  - name: predictions
+    description: AI predictive analytics
+  - name: dashboard
+    description: Dashboard analytics and KPIs
+  - name: vision
+    description: Computer vision image analysis
+  - name: alerts
+    description: System alerts and notifications
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  # Gemini AI Chat
+  /gemini/conversations:
+    get:
+      operationId: listGeminiConversations
+      tags: [gemini]
+      summary: List all conversations
+      responses:
+        "200":
+          description: List of conversations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GeminiConversation"
+    post:
+      operationId: createGeminiConversation
+      tags: [gemini]
+      summary: Create a new conversation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GeminiConversationInput"
+      responses:
+        "201":
+          description: Created conversation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GeminiConversation"
+
+  /gemini/conversations/{id}:
+    get:
+      operationId: getGeminiConversation
+      tags: [gemini]
+      summary: Get conversation with messages
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Conversation with messages
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GeminiConversationWithMessages"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: deleteGeminiConversation
+      tags: [gemini]
+      summary: Delete a conversation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /gemini/conversations/{id}/messages:
+    get:
+      operationId: listGeminiMessages
+      tags: [gemini]
+      summary: List messages in a conversation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GeminiMessage"
+    post:
+      operationId: sendGeminiMessage
+      tags: [gemini]
+      summary: Send a message and receive an AI response (SSE stream)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GeminiMessageInput"
+      responses:
+        "200":
+          description: SSE stream of assistant response chunks
+          content:
+            text/event-stream: {}
+
+  /gemini/analyze-image:
+    post:
+      operationId: analyzeImageWithGemini
+      tags: [gemini, vision]
+      summary: Analyze an uploaded image with Gemini Vision
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImageAnalysisInput"
+      responses:
+        "200":
+          description: Image analysis result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImageAnalysisResult"
+
+  # Complaints
+  /complaints:
+    get:
+      operationId: listComplaints
+      tags: [complaints]
+      summary: List all complaints
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: department
+          in: query
+          schema:
+            type: string
+        - name: urgency
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of complaints
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Complaint"
+    post:
+      operationId: createComplaint
+      tags: [complaints]
+      summary: Submit a new complaint
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ComplaintInput"
+      responses:
+        "201":
+          description: Created complaint
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Complaint"
+
+  /complaints/{id}:
+    get:
+      operationId: getComplaint
+      tags: [complaints]
+      summary: Get a complaint by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Complaint details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Complaint"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    patch:
+      operationId: updateComplaint
+      tags: [complaints]
+      summary: Update complaint status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ComplaintUpdate"
+      responses:
+        "200":
+          description: Updated complaint
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Complaint"
+
+  /complaints/stats:
+    get:
+      operationId: getComplaintStats
+      tags: [complaints]
+      summary: Get complaint statistics by department and urgency
+      responses:
+        "200":
+          description: Complaint statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComplaintStats"
+
+  # Predictions
+  /predictions:
+    get:
+      operationId: listPredictions
+      tags: [predictions]
+      summary: List recent AI predictions
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of predictions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Prediction"
+    post:
+      operationId: createPrediction
+      tags: [predictions]
+      summary: Generate a new AI prediction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PredictionInput"
+      responses:
+        "201":
+          description: Generated prediction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Prediction"
+
+  /predictions/categories:
+    get:
+      operationId: getPredictionCategories
+      tags: [predictions]
+      summary: Get available prediction categories with latest values
+      responses:
+        "200":
+          description: Prediction categories summary
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PredictionCategory"
+
+  # Dashboard
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get overall platform KPI summary
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/activity:
+    get:
+      operationId: getRecentActivity
+      tags: [dashboard]
+      summary: Get recent platform activity feed
+      responses:
+        "200":
+          description: Recent activity
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityItem"
+
+  /dashboard/trends:
+    get:
+      operationId: getDashboardTrends
+      tags: [dashboard]
+      summary: Get time-series trend data for charts
+      responses:
+        "200":
+          description: Trend data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrendData"
+
+  # Alerts
+  /alerts:
+    get:
+      operationId: listAlerts
+      tags: [alerts]
+      summary: List active system alerts
+      responses:
+        "200":
+          description: List of alerts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Alert"
+    post:
+      operationId: createAlert
+      tags: [alerts]
+      summary: Create a new alert
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlertInput"
+      responses:
+        "201":
+          description: Created alert
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Alert"
+
+  /alerts/{id}/dismiss:
+    patch:
+      operationId: dismissAlert
+      tags: [alerts]
+      summary: Dismiss an alert
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Dismissed alert
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Alert"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    # Gemini schemas
+    GeminiConversation:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - title
+        - createdAt
+
+    GeminiMessage:
+      type: object
+      properties:
+        id:
+          type: integer
+        conversationId:
+          type: integer
+        role:
+          type: string
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - conversationId
+        - role
+        - content
+        - createdAt
+
+    GeminiConversationInput:
+      type: object
+      properties:
+        title:
+          type: string
+      required:
+        - title
+
+    GeminiMessageInput:
+      type: object
+      properties:
+        content:
+          type: string
+      required:
+        - content
+
+    GeminiConversationWithMessages:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/GeminiMessage"
+      required:
+        - id
+        - title
+        - createdAt
+        - messages
+
+    ImageAnalysisInput:
+      type: object
+      properties:
+        imageBase64:
+          type: string
+        mimeType:
+          type: string
+        context:
+          type: ["string", "null"]
+      required:
+        - imageBase64
+        - mimeType
+
+    ImageAnalysisResult:
+      type: object
+      properties:
+        detections:
+          type: array
+          items:
+            type: string
+        severity:
+          type: string
+        description:
+          type: string
+        recommendedAction:
+          type: string
+        confidence:
+          type: number
+        department:
+          type: string
+      required:
+        - detections
+        - severity
+        - description
+        - recommendedAction
+        - confidence
+        - department
+
+    # Complaint schemas
+    Complaint:
+      type: object
+      properties:
+        id:
+          type: integer
+        ticketId:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+        urgency:
+          type: string
+        status:
+          type: string
+        department:
+          type: string
+        location:
+          type: ["string", "null"]
+        submittedBy:
+          type: string
+        estimatedResolution:
+          type: ["string", "null"]
+        imageUrl:
+          type: ["string", "null"]
+        aiAnalysis:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - ticketId
+        - title
+        - description
+        - category
+        - urgency
+        - status
+        - department
+        - submittedBy
+        - createdAt
+        - updatedAt
+
+    ComplaintInput:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        location:
+          type: string
+        submittedBy:
+          type: string
+        imageBase64:
+          type: ["string", "null"]
+        mimeType:
+          type: ["string", "null"]
+      required:
+        - title
+        - description
+        - submittedBy
+
+    ComplaintUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+        department:
+          type: string
+        urgency:
+          type: string
+        estimatedResolution:
+          type: string
+
+    ComplaintStats:
+      type: object
+      properties:
+        total:
+          type: integer
+        byDepartment:
+          type: array
+          items:
+            $ref: "#/components/schemas/StatGroup"
+        byUrgency:
+          type: array
+          items:
+            $ref: "#/components/schemas/StatGroup"
+        byStatus:
+          type: array
+          items:
+            $ref: "#/components/schemas/StatGroup"
+        resolutionRate:
+          type: number
+      required:
+        - total
+        - byDepartment
+        - byUrgency
+        - byStatus
+        - resolutionRate
+
+    StatGroup:
+      type: object
+      properties:
+        name:
+          type: string
+        count:
+          type: integer
+        percentage:
+          type: number
+      required:
+        - name
+        - count
+        - percentage
+
+    # Prediction schemas
+    Prediction:
+      type: object
+      properties:
+        id:
+          type: integer
+        category:
+          type: string
+        metric:
+          type: string
+        currentValue:
+          type: number
+        predictedValue:
+          type: number
+        unit:
+          type: string
+        confidence:
+          type: number
+        trend:
+          type: string
+        explanation:
+          type: string
+        suggestedActions:
+          type: array
+          items:
+            type: string
+        severity:
+          type: string
+        location:
+          type: ["string", "null"]
+        predictedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - category
+        - metric
+        - currentValue
+        - predictedValue
+        - unit
+        - confidence
+        - trend
+        - explanation
+        - suggestedActions
+        - severity
+        - predictedAt
+
+    PredictionInput:
+      type: object
+      properties:
+        category:
+          type: string
+        metric:
+          type: string
+        location:
+          type: ["string", "null"]
+      required:
+        - category
+        - metric
+
+    PredictionCategory:
+      type: object
+      properties:
+        category:
+          type: string
+        icon:
+          type: string
+        latestValue:
+          type: number
+        unit:
+          type: string
+        trend:
+          type: string
+        severity:
+          type: string
+        count:
+          type: integer
+      required:
+        - category
+        - icon
+        - latestValue
+        - unit
+        - trend
+        - severity
+        - count
+
+    # Dashboard schemas
+    DashboardSummary:
+      type: object
+      properties:
+        totalComplaints:
+          type: integer
+        pendingComplaints:
+          type: integer
+        resolvedToday:
+          type: integer
+        activeAlerts:
+          type: integer
+        criticalAlerts:
+          type: integer
+        aiQueriesCount:
+          type: integer
+        avgResolutionHours:
+          type: number
+        citizenSatisfaction:
+          type: number
+      required:
+        - totalComplaints
+        - pendingComplaints
+        - resolvedToday
+        - activeAlerts
+        - criticalAlerts
+        - aiQueriesCount
+        - avgResolutionHours
+        - citizenSatisfaction
+
+    ActivityItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        severity:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - type
+        - title
+        - description
+        - createdAt
+
+    TrendData:
+      type: object
+      properties:
+        complaints:
+          type: array
+          items:
+            $ref: "#/components/schemas/TrendPoint"
+        predictions:
+          type: array
+          items:
+            $ref: "#/components/schemas/TrendPoint"
+        alerts:
+          type: array
+          items:
+            $ref: "#/components/schemas/TrendPoint"
+      required:
+        - complaints
+        - predictions
+        - alerts
+
+    TrendPoint:
+      type: object
+      properties:
+        date:
+          type: string
+        value:
+          type: number
+      required:
+        - date
+        - value
+
+    # Alert schemas
+    Alert:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+        title:
+          type: string
+        message:
+          type: string
+        severity:
+          type: string
+        location:
+          type: ["string", "null"]
+        dismissed:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - type
+        - title
+        - message
+        - severity
+        - dismissed
+        - createdAt
+
+    AlertInput:
+      type: object
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        message:
+          type: string
+        severity:
+          type: string
+        location:
+          type: ["string", "null"]
+      required:
+        - type
+        - title
+        - message
+        - severity
